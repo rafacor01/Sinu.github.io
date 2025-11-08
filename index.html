@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SINÚ‑EME — Energía Mensual Explicable para URRÁ</title>
+<meta name="description" content="Calcula energía mensual explicable E(Q,L), genera rejillas operativas y métricas del modelo con datos 2024–2025. 100% offline.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E⚡%3C/text%3E%3C/svg%3E">
+<style>
+/* ---------- Diseño base (100% offline, sin frameworks) ---------- */
+:root{
+  --bg:#f4f6f8; --paper:#fff; --ink:#0f172a; --muted:#475569; --line:#e2e8f0;
+  --brand:#059669; --brand-2:#10b981; --danger:#ef4444; --warn:#f59e0b;
+  --ok:#22c55e; --shadow:0 6px 16px rgba(2,6,23,.08);
+  --radius:16px;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0; font:14px/1.6 system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, "Noto Sans", "Helvetica Neue", Arial, "Apple Color Emoji","Segoe UI Emoji";
+  color:var(--ink); background:var(--bg);
+}
+a{color:var(--brand)}
+.container{max-width:1100px; margin:0 auto; padding:18px}
+.header{
+  position:sticky; top:0; z-index:20; background:var(--paper); border-bottom:1px solid var(--line);
+}
+.brand{display:flex; align-items:center; gap:12px; padding:12px 0}
+.logo{width:40px; height:40px; border-radius:12px; background:linear-gradient(135deg,var(--brand),var(--brand-2)); color:#fff; display:grid; place-items:center; font-weight:800; box-shadow:var(--shadow)}
+.h1{font-weight:900; font-size:22px; margin:0}
+.h2{font-weight:800; font-size:18px; margin:0 0 8px}
+.h3{font-weight:700; font-size:14px; margin:8px 0}
+.small{color:var(--muted); font-size:12px}
+.card{background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); padding:16px; box-shadow:var(--shadow)}
+.grid{display:grid; gap:16px}
+.grid-2{grid-template-columns:1fr 1fr}
+.grid-3{grid-template-columns:repeat(3,1fr)}
+@media (max-width:900px){ .grid-2,.grid-3{grid-template-columns:1fr} }
+
+.input{width:100%; padding:10px 12px; border:1px solid var(--line); border-radius:12px; outline:0; font:inherit}
+.input:focus{border-color:var(--brand); box-shadow:0 0 0 4px rgba(16,185,129,.15)}
+.label{display:block; font-weight:600; margin-bottom:6px; color:var(--muted)}
+.btn{cursor:pointer; border:0; padding:10px 14px; border-radius:12px; font-weight:700}
+.btn-primary{background:var(--brand); color:#fff}
+.btn-primary:hover{background:#047857}
+.btn-light{background:#fff; color:var(--ink); border:1px solid var(--line)}
+.btn-dark{background:#0f172a; color:#fff}
+.btn:disabled{opacity:.5; cursor:not-allowed}
+
+.badge{display:inline-flex; padding:6px 10px; border-radius:999px; font-weight:700; font-size:12px; border:1px solid transparent}
+.badge.green{background:#dcfce7; color:#166534; border-color:#bbf7d0}
+.badge.yellow{background:#fef9c3; color:#854d0e; border-color:#fde68a}
+.badge.orange{background:#ffedd5; color:#9a3412; border-color:#fed7aa}
+.badge.red{background:#fee2e2; color:#991b1b; border-color:#fecaca}
+
+.table{width:100%; border-collapse:collapse; font-size:13px}
+.table th,.table td{border:1px solid var(--line); padding:8px 10px; text-align:left}
+.table th{background:#f8fafc; font-weight:800}
+
+.stats{display:grid; gap:12px; grid-template-columns:repeat(3,1fr)}
+.stat{border:1px solid var(--line); border-radius:14px; padding:12px; background:#fff}
+.stat .k{display:block; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.06em}
+.stat .v{display:block; font-size:18px; font-weight:800}
+
+.tabs{display:flex; flex-wrap:wrap; gap:8px; margin:8px 0 16px}
+.tab{padding:8px 12px; border-radius:12px; border:1px solid var(--line); background:#fff; font-weight:800; cursor:pointer}
+.tab.active{background:var(--brand); color:#fff; border-color:#047857}
+.pane{display:none}
+.pane.active{display:block}
+
+.kbd{background:#0f172a; color:#fff; padding:2px 6px; border-radius:6px; font-size:12px}
+
+.svgbox{width:100%; height:220px; border:1px solid var(--line); border-radius:12px; background:#fff; overflow:hidden}
+footer{color:var(--muted); font-size:12px; padding:24px 0 40px}
+hr{border:0; border-top:1px solid var(--line); margin:20px 0}
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="container brand">
+    <div class="logo">E</div>
+    <div>
+      <div class="h1">SINÚ‑EME</div>
+      <div class="small">Energía Mensual Explicable para URRÁ I · 100% offline</div>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" data-tab="calc">Calculadora</button>
+    <button class="tab" data-tab="rejilla">Rejilla</button>
+    <button class="tab" data-tab="datos">Datos</button>
+    <button class="tab" data-tab="modelo">Modelo</button>
+    <button class="tab" data-tab="informe">Informe</button>
+  </div>
+
+  <!-- CALCULADORA -->
+  <section id="calc" class="pane active">
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="h2">1) Ingresa Q y L</div>
+        <div class="grid grid-2">
+          <label>
+            <span class="label">Caudal mensual Q (m³/s)</span>
+            <input id="q" type="number" step="0.1" value="450" class="input">
+          </label>
+          <label>
+            <span class="label">Nivel del embalse L (%)</span>
+            <input id="l" type="number" step="0.1" value="65" class="input">
+          </label>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px; align-items:center; flex-wrap:wrap">
+          <label style="display:flex; gap:8px; align-items:center">
+            <input id="useReportBetas" type="checkbox" checked>
+            <span class="small">Usar coeficientes del informe (β₀=45.6566, βQ=0.0806, βL=0.36)</span>
+          </label>
+          <button id="reestimar" class="btn btn-dark" title="Recalcula β con la serie actual (OLS)">Re‑estimar β</button>
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap">
+          <button id="calcular" class="btn btn-primary">Calcular</button>
+          <button id="imprimir" class="btn btn-light">Imprimir / PDF</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="h2">2) Resultado Ê(Q,L)</div>
+        <div class="stats">
+          <div class="stat"><span class="k">β₀</span><span id="beta0" class="v">—</span></div>
+          <div class="stat"><span class="k">βQ</span><span id="betaQ" class="v">—</span></div>
+          <div class="stat"><span class="k">βL</span><span id="betaL" class="v">—</span></div>
+        </div>
+        <div class="stats" style="margin-top:8px">
+          <div class="stat"><span class="k">Energía esperada</span><span id="Ehat" class="v">—</span></div>
+          <div class="stat"><span class="k">Banda 95% (±1.96·RMSE)</span><span id="Eband" class="v">—</span></div>
+          <div class="stat"><span class="k">Semáforo</span><span id="zona" class="v"><span class="badge">—</span></span></div>
+        </div>
+        <p id="explica" class="small" style="margin-top:10px"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- REJILLA -->
+  <section id="rejilla" class="pane">
+    <div class="card">
+      <div class="h2">Rejilla operativa Q–L → Ê (GWh)</div>
+      <div class="grid grid-3">
+        <label><span class="label">Q: min / max / paso</span>
+          <div class="grid grid-3">
+            <input id="qMin" type="number" class="input" value="400">
+            <input id="qMax" type="number" class="input" value="500">
+            <input id="qStep" type="number" class="input" value="50">
+          </div>
+        </label>
+        <label><span class="label">L: min / max / paso</span>
+          <div class="grid grid-3">
+            <input id="lMin" type="number" class="input" value="60">
+            <input id="lMax" type="number" class="input" value="80">
+            <input id="lStep" type="number" class="input" value="5">
+          </div>
+        </label>
+        <div style="display:flex; gap:8px; align-items:end">
+          <button id="genGrid" class="btn btn-primary">Generar rejilla</button>
+          <button id="gridCSV" class="btn btn-light">Exportar CSV</button>
+        </div>
+      </div>
+      <div id="rejillaWrap" style="margin-top:12px; overflow:auto"></div>
+      <p class="small" style="margin-top:8px">Colores por terciles de Ê respecto a la serie histórica:
+        <span class="badge green">alto</span> · <span class="badge yellow">medio</span> · <span class="badge orange">bajo</span>
+      </p>
+    </div>
+  </section>
+
+  <!-- DATOS -->
+  <section id="datos" class="pane">
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="h2">Serie mensual de trabajo (ene/2024 – sep/2025)</div>
+        <div style="display:flex; gap:8px; margin-bottom:8px">
+          <button id="serieCSV" class="btn btn-light">Descargar CSV</button>
+          <button id="resetBetas" class="btn btn-light">Restablecer β del informe</button>
+        </div>
+        <div style="overflow:auto">
+          <table id="tabla" class="table"></table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="h2">Gráficos (SVG liviano)</div>
+        <div class="h3">Energía (GWh)</div>
+        <div id="svgE" class="svgbox"></div>
+        <div class="h3">Caudal (m³/s)</div>
+        <div id="svgQ" class="svgbox"></div>
+        <div class="h3">Nivel (%)</div>
+        <div id="svgL" class="svgbox"></div>
+        <div class="h3">Observado vs. Ajustado</div>
+        <div id="svgFit" class="svgbox"></div>
+      </div>
+    </div>
+
+    <div class="grid grid-3" style="margin-top:16px">
+      <div class="card">
+        <div class="h3">Descriptivos</div>
+        <table id="desc" class="table"></table>
+      </div>
+      <div class="card">
+        <div class="h3">Coef. variación (CV)</div>
+        <table id="cv" class="table"></table>
+      </div>
+      <div class="card">
+        <div class="h3">Correlaciones (Pearson)</div>
+        <table id="corr" class="table"></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- MODELO -->
+  <section id="modelo" class="pane">
+    <div class="grid grid-2">
+      <div class="card">
+        <div class="h2">Coeficientes e incertidumbre (del informe)</div>
+        <table class="table">
+          <thead><tr><th>Parámetro</th><th>Estimación</th><th>Error Std.</th><th>IC95% bajo</th><th>IC95% alto</th></tr></thead>
+          <tbody>
+            <tr><td>Intercepto (β₀)</td><td>45.6566</td><td>20.4271</td><td>2.7393</td><td>88.5740</td></tr>
+            <tr><td>βQ (GWh por m³/s)</td><td>0.0806</td><td>0.0274</td><td>0.0231</td><td>0.1382</td></tr>
+            <tr><td>βL (GWh por %)</td><td>0.3600</td><td>0.3925</td><td>-0.4645</td><td>1.1846</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="card">
+        <div class="h2">Métricas (serie actual)</div>
+        <div class="stats">
+          <div class="stat"><span class="k">R²</span><span id="mR2" class="v">—</span></div>
+          <div class="stat"><span class="k">R² ajust.</span><span id="mR2a" class="v">—</span></div>
+          <div class="stat"><span class="k">MAE (GWh)</span><span id="mMAE" class="v">—</span></div>
+          <div class="stat"><span class="k">RMSE (GWh)</span><span id="mRMSE" class="v">—</span></div>
+          <div class="stat"><span class="k">Durbin‑Watson</span><span id="mDW" class="v">—</span></div>
+          <div class="stat"><span class="k">VIF (Q,L)</span><span id="mVIF" class="v">—</span></div>
+        </div>
+        <p class="small" style="margin-top:8px">Pulsa <span class="kbd">Re‑estimar β</span> en la pestaña <strong>Calculadora</strong> para comparar métricas con las del informe.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- INFORME -->
+  <section id="informe" class="pane">
+    <div class="card">
+      <div class="h2">Resumen del reporte</div>
+      <p><strong>Propósito:</strong> convertir caudal (Q) y nivel del embalse (L) en una expectativa mensual de energía Ê, con ecuación interpretable (E=β₀+βQ·Q+βL·L), métricas, y <em>rejilla operativa</em> para decidir turbinación, embalsamiento, ofertas y mantenimiento.</p>
+      <p><strong>Cómo usar:</strong> Ingrese Q y L → <em>Calcular</em> → lea Ê, banda ±1.96·RMSE y la zona (verde/amarillo/naranja). La pestaña <strong>Rejilla</strong> genera escenarios “¿qué pasa si?” para rangos de Q y L.</p>
+      <details>
+        <summary style="cursor:pointer"><strong>Créditos</strong></summary>
+        <p><em>SINÚ‑EME (2025)</em> – Rafael Jose Cortes Altamiranda; Elbanis Teresa Sarmiento Reyes; Gabriela Contreras Rivero; Ana Lucia Arrieta Mestra; Angela Espitia Jiménez; Luis Gorrostola Yanez. Universidad de Cartagena, Facultad de Ciencias Económicas, Administración de Empresas, Semestre IV, Cereté.</p>
+      </details>
+    </div>
+  </section>
+
+  <hr>
+  <footer>
+    Prototipo académico. Usa datos de trabajo 2024–2025 embebidos y funciona sin internet.
+  </footer>
+</main>
+
+<script>
+// ------------------- Datos embebidos -------------------
+const DATA = [
+  { mes: "2024-01", Q: 368.5, L: 56.8, E: 94.7 },
+  { mes: "2024-02", Q: 419.3, L: 55.2, E: 100.0 },
+  { mes: "2024-03", Q: 399.1, L: 61.1, E: 105.4 },
+  { mes: "2024-04", Q: 478.2, L: 59.7, E: 102.4 },
+  { mes: "2024-05", Q: 446.4, L: 60.7, E: 105.8 },
+  { mes: "2024-06", Q: 437.8, L: 65.4, E: 106.2 },
+  { mes: "2024-07", Q: 502.8, L: 65.2, E: 113.1 },
+  { mes: "2024-08", Q: 480.3, L: 65.1, E: 103.9 },
+  { mes: "2024-09", Q: 461.2, L: 62.7, E: 111.9 },
+  { mes: "2024-10", Q: 419.1, L: 62.3, E: 100.8 },
+  { mes: "2024-11", Q: 402.1, L: 62.7, E: 98.1 },
+  { mes: "2024-12", Q: 444.2, L: 62.7, E: 108.1 },
+  { mes: "2025-01", Q: 440.5, L: 60.7, E: 97.0 },
+  { mes: "2025-02", Q: 386.1, L: 60.2, E: 100.3 },
+  { mes: "2025-03", Q: 472.4, L: 61.6, E: 104.2 },
+  { mes: "2025-04", Q: 433.3, L: 63.4, E: 98.7 },
+  { mes: "2025-05", Q: 476.1, L: 61.1, E: 111.3 },
+  { mes: "2025-06", Q: 492.1, L: 63.9, E: 106.4 },
+  { mes: "2025-07", Q: 428.3, L: 61.0, E: 101.5 },
+  { mes: "2025-08", Q: 477.9, L: 63.7, E: 105.4 },
+  { mes: "2025-09", Q: 424.7, L: 61.5, E: 99.4 }
+];
+const BETAS_REPORT = { b0:45.6566, bQ:0.0806, bL:0.36, rmse:3.463 };
+let BETAS = { ...BETAS_REPORT };
+
+// ------------------- Utilidades -------------------
+const $ = sel => document.querySelector(sel);
+const $$ = sel => Array.from(document.querySelectorAll(sel));
+function mean(a){ return a.reduce((s,x)=>s+x,0)/a.length; }
+function std(a){ const m=mean(a); return Math.sqrt(mean(a.map(x=>(x-m)**2))); }
+function pearson(x,y){
+  const mx=mean(x), my=mean(y);
+  const num = x.reduce((s,xi,i)=>s+(xi-mx)*(y[i]-my),0);
+  const den = Math.sqrt(x.reduce((s,xi)=>s+(xi-mx)**2,0) * y.reduce((s,yi)=>s+(yi-my)**2,0));
+  return num/den;
+}
+function inv3(m){
+  const [a,b,c,d,e,f,g,h,i]=[m[0][0],m[0][1],m[0][2],m[1][0],m[1][1],m[1][2],m[2][0],m[2][1],m[2][2]];
+  const A=e*i-f*h, B=-(d*i-f*g), C=d*h-e*g;
+  const D=-(b*i-c*h), E=a*i-c*g, F=-(a*h-b*g);
+  const G=b*f-c*e, H=-(a*f-c*d), I=a*e-b*d;
+  const det = a*A + b*B + c*C;
+  if(Math.abs(det)<1e-12) throw new Error("Matriz singular");
+  return [[A/det,D/det,G/det],[B/det,E/det,H/det],[C/det,F/det,I/det]];
+}
+function olsEQplusL(data){
+  const X = data.map(r=>[1,r.Q,r.L]);
+  const y = data.map(r=>r.E);
+  // XtX, Xty
+  const XtX=[[0,0,0],[0,0,0],[0,0,0]], Xty=[0,0,0];
+  for(let i=0;i<data.length;i++){
+    for(let r=0;r<3;r++){
+      Xty[r]+=X[i][r]*y[i];
+      for(let c=0;c<3;c++){ XtX[r][c]+=X[i][r]*X[i][c]; }
+    }
+  }
+  const iXtX = inv3(XtX);
+  const b=[0,0,0];
+  for(let r=0;r<3;r++){ b[r]=iXtX[r][0]*Xty[0]+iXtX[r][1]*Xty[1]+iXtX[r][2]*Xty[2]; }
+  const yhat = data.map(r=>b[0]+b[1]*r.Q+b[2]*r.L);
+  const resid = y.map((v,i)=>v-yhat[i]);
+  const mae = mean(resid.map(e=>Math.abs(e)));
+  const rmse = Math.sqrt(mean(resid.map(e=>e**2)));
+  const ybar = mean(y);
+  const ssTot = y.reduce((s,yi)=>s+(yi-ybar)**2,0);
+  const ssRes = resid.reduce((s,e)=>s+e**2,0);
+  const r2 = 1-ssRes/ssTot;
+  const n = data.length, p=2;
+  const r2adj = 1 - (1-r2)*(n-1)/(n-p-1);
+  // Durbin–Watson
+  let numDW=0; for(let i=1;i<resid.length;i++){ numDW+=(resid[i]-resid[i-1])**2; }
+  const denDW = resid.reduce((s,e)=>s+e**2,0);
+  const dw = numDW/denDW;
+  // VIF
+  const rQL = pearson(data.map(r=>r.Q), data.map(r=>r.L));
+  const vif = 1/(1-rQL*rQL);
+  return { b0:b[0], bQ:b[1], bL:b[2], yhat, mae, rmse, r2, r2adj, dw, vif };
+}
+function predict(Q,L){ return BETAS.b0 + BETAS.bQ*Q + BETAS.bL*L; }
+function terciles(Earr){
+  const s=[...Earr].sort((a,b)=>a-b);
+  const q33=s[Math.floor(0.33*(s.length-1))];
+  const q66=s[Math.floor(0.66*(s.length-1))];
+  return {q33,q66};
+}
+function zone(E,q33,q66){
+  if(E>=q66) return {name:"Verde (alto)", cls:"green"};
+  if(E>=q33) return {name:"Amarillo (medio)", cls:"yellow"};
+  return {name:"Naranja (bajo)", cls:"orange"};
+}
+function csvDownload(name, text){
+  const blob=new Blob([text],{type:"text/csv"});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement("a"); a.href=url; a.download=name; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ------------------- UI: Tabs -------------------
+$$('.tab').forEach(btn=>btn.addEventListener('click', ()=>{
+  $$('.tab').forEach(b=>b.classList.remove('active'));
+  $$('.pane').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  $('#'+btn.dataset.tab).classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+}));
+
+// ------------------- Render tabla de serie -------------------
+function renderTabla(){
+  const tbl=$('#tabla');
+  const headers=["Mes","Caudal (m³/s)","Nivel (%)","Energía (GWh)"];
+  tbl.innerHTML='<thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead>';
+  const tb=document.createElement('tbody');
+  DATA.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${r.mes}</td><td>${r.Q.toFixed(1)}</td><td>${r.L.toFixed(1)}</td><td>${r.E.toFixed(1)}</td>`;
+    tb.appendChild(tr);
+  });
+  tbl.appendChild(tb);
+}
+
+// ------------------- Descriptivos y correlaciones -------------------
+function renderStats(){
+  const Q=DATA.map(r=>r.Q), L=DATA.map(r=>r.L), E=DATA.map(r=>r.E);
+  const desc=[
+    ["Caudal (m³/s)", mean(Q), std(Q), Math.min(...Q), Math.max(...Q)],
+    ["Nivel (%)", mean(L), std(L), Math.min(...L), Math.max(...L)],
+    ["Energía (GWh)", mean(E), std(E), Math.min(...E), Math.max(...E)]
+  ];
+  // Descriptivos
+  const t1=$('#desc');
+  t1.innerHTML='<thead><tr><th>Var</th><th>Media</th><th>Desv.</th><th>Mín</th><th>Máx</th></tr></thead>';
+  const b1=document.createElement('tbody');
+  desc.forEach(r=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${r[0]}</td><td>${r[1].toFixed(3)}</td><td>${r[2].toFixed(3)}</td><td>${r[3].toFixed(1)}</td><td>${r[4].toFixed(1)}</td>`;
+    b1.appendChild(tr);
+  });
+  t1.appendChild(b1);
+  // CV
+  const t2=$('#cv');
+  t2.innerHTML='<thead><tr><th>Var</th><th>CV</th></tr></thead>';
+  const b2=document.createElement('tbody');
+  desc.forEach(r=>{
+    const cv=(r[2]/r[1]); const tr=document.createElement('tr');
+    tr.innerHTML=`<td>${r[0]}</td><td>${(cv).toFixed(3)}</td>`;
+    b2.appendChild(tr);
+  });
+  t2.appendChild(b2);
+  // Correlaciones
+  const t3=$('#corr');
+  const rQE=pearson(Q,E), rLE=pearson(L,E), rQL=pearson(Q,L);
+  t3.innerHTML='<thead><tr><th></th><th>Q</th><th>L</th><th>E</th></tr></thead>';
+  const b3=document.createElement('tbody');
+  b3.innerHTML = `
+    <tr><td>Q</td><td>1.000</td><td>${rQL.toFixed(3)}</td><td>${rQE.toFixed(3)}</td></tr>
+    <tr><td>L</td><td>${rQL.toFixed(3)}</td><td>1.000</td><td>${rLE.toFixed(3)}</td></tr>
+    <tr><td>E</td><td>${rQE.toFixed(3)}</td><td>${rLE.toFixed(3)}</td><td>1.000</td></tr>`;
+  t3.appendChild(b3);
+}
+
+// ------------------- Mini‑gráficos SVG -------------------
+function sparkline(containerId, values, label){
+  const W=containerId.startsWith('svgFit')?containerId:containerId; // noop
+  const el=$( '#'+containerId );
+  const w=el.clientWidth||600, h=el.clientHeight||220, pad=16;
+  const min=Math.min(...values), max=Math.max(...values);
+  const xs=values.map((_,i)=> pad + i*( (w-2*pad)/(values.length-1) ));
+  const ys=values.map(v=> h-pad - ( (v-min)/(max-min||1) )*(h-2*pad) );
+  const points=xs.map((x,i)=> x+','+ys[i]).join(' ');
+  const yPath=`<polyline points="${points}" fill="none" stroke="${'#10b981'}" stroke-width="2" />`;
+  const circles = xs.map((x,i)=>`<circle cx="${x}" cy="${ys[i]}" r="2.5" fill="#059669"/>`).join('');
+  el.innerHTML=`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="0" width="${w}" height="${h}" fill="#fff"/>
+    <text x="${pad}" y="18" fill="#475569" font-size="12" font-weight="700">${label}</text>
+    <g>${yPath}${circles}</g>
+  </svg>`;
+}
+function scatter(containerId, xsVals, ysVals){
+  const el=$('#'+containerId);
+  const w=el.clientWidth||600, h=el.clientHeight||220, pad=22;
+  const xMin=Math.min(...xsVals), xMax=Math.max(...xsVals);
+  const yMin=Math.min(...ysVals), yMax=Math.max(...ysVals);
+  function xp(v){ return pad + ( (v-xMin)/(xMax-xMin||1) )*(w-2*pad); }
+  function yp(v){ return h-pad - ( (v-yMin)/(yMax-yMin||1) )*(h-2*pad); }
+  // best-fit line y=x (referencia)
+  const x0=xMin, x1=xMax, y0=xMin, y1=xMax;
+  const pts = xsVals.map((x,i)=>`<circle cx="${xp(x)}" cy="${yp(ysVals[i])}" r="3" fill="#0ea5e9" />`).join('');
+  const line=`<line x1="${xp(x0)}" y1="${yp(y0)}" x2="${xp(x1)}" y2="${yp(y1)}" stroke="#94a3b8" stroke-dasharray="4 3"/>`;
+  el.innerHTML=`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">
+    <rect x="0" y="0" width="${w}" height="${h}" fill="#fff"/>
+    <text x="${pad}" y="18" fill="#475569" font-size="12" font-weight="700">E ajustado vs. E observado</text>
+    ${line}
+    ${pts}
+  </svg>`;
+}
+
+// ------------------- Rejilla -------------------
+function buildRejilla(){
+  const qMin=parseFloat($('#qMin').value), qMax=parseFloat($('#qMax').value), qStep=parseFloat($('#qStep').value);
+  const lMin=parseFloat($('#lMin').value), lMax=parseFloat($('#lMax').value), lStep=parseFloat($('#lStep').value);
+  const Qs=[]; for(let q=qMin; q<=qMax+1e-9; q+=qStep) Qs.push(parseFloat(q.toFixed(4)));
+  const Ls=[]; for(let l=lMin; l<=lMax+1e-9; l+=lStep) Ls.push(parseFloat(l.toFixed(4)));
+  const Ehist=DATA.map(r=>r.E); const {q33,q66}=terciles(Ehist);
+  const wrap=$('#rejillaWrap'); wrap.innerHTML="";
+  const table=document.createElement('table'); table.className='table';
+  // head
+  const thead=document.createElement('thead');
+  const trh=document.createElement('tr');
+  trh.innerHTML='<th>L% \\ Q</th>'+Qs.map(q=>`<th>${q}</th>`).join('');
+  thead.appendChild(trh); table.appendChild(thead);
+  // body
+  const tb=document.createElement('tbody');
+  Ls.forEach(L=>{
+    const tr=document.createElement('tr');
+    tr.innerHTML=`<td><strong>${L}</strong></td>`;
+    Qs.forEach(Q=>{
+      const Ehat=predict(Q,L);
+      const z=zone(Ehat,q33,q66);
+      const td=document.createElement('td');
+      td.innerHTML = `<span class="badge ${z.cls}">${Ehat.toFixed(1)}</span>`;
+      tr.appendChild(td);
+    });
+    tb.appendChild(tr);
+  });
+  table.appendChild(tb);
+  wrap.appendChild(table);
+
+  // CSV export
+  $('#gridCSV').onclick=()=>{
+    const rows=[];
+    rows.push(['L% \\ Q', ...Qs]);
+    Ls.forEach(L=>{
+      const row=[L];
+      Qs.forEach(Q=> row.push(predict(Q,L).toFixed(2)) );
+      rows.push(row);
+    });
+    const text=rows.map(r=>r.join(',')).join('\n');
+    csvDownload('rejilla_sinue.csv', text);
+  };
+}
+
+// ------------------- Calculadora -------------------
+function updateBetasBox(metrics){
+  $('#beta0').textContent= BETAS.b0.toFixed(4);
+  $('#betaQ').textContent= BETAS.bQ.toFixed(4);
+  $('#betaL').textContent= BETAS.bL.toFixed(4);
+  if(metrics){
+    $('#mR2').textContent = metrics.r2.toFixed(3);
+    $('#mR2a').textContent= metrics.r2adj.toFixed(3);
+    $('#mMAE').textContent= metrics.mae.toFixed(3);
+    $('#mRMSE').textContent= metrics.rmse.toFixed(3);
+    $('#mDW').textContent = metrics.dw.toFixed(3);
+    $('#mVIF').textContent= metrics.vif.toFixed(2);
+  }
+}
+function calcular(){
+  const Q=parseFloat($('#q').value), L=parseFloat($('#l').value);
+  const Ehat=predict(Q,L);
+  const band=1.96*BETAS.rmse;
+  $('#Ehat').textContent=Ehat.toFixed(2)+' GWh';
+  $('#Eband').textContent=(Ehat-band).toFixed(2)+' – '+(Ehat+band).toFixed(2)+' GWh';
+  const {q33,q66}=terciles(DATA.map(r=>r.E));
+  const z=zone(Ehat,q33,q66);
+  $('#zona').innerHTML=`<span class="badge ${z.cls}">${z.name}</span>`;
+  $('#explica').textContent=`Con Q=${Q.toFixed(1)} m³/s y L=${L.toFixed(1)}%, Ê=${Ehat.toFixed(2)} GWh (±${band.toFixed(2)}). Zona: ${z.name}.`;
+}
+
+// ------------------- Eventos -------------------
+$('#calcular').addEventListener('click', calcular);
+$('#imprimir').addEventListener('click', ()=>window.print());
+$('#serieCSV').addEventListener('click', ()=>{
+  const rows=[['Mes','Caudal_m3s','Nivel_pct','Energia_GWh']];
+  DATA.forEach(r=>rows.push([r.mes,r.Q,r.L,r.E]));
+  csvDownload('serie_sinue.csv', rows.map(r=>r.join(',')).join('\n'));
+});
+$('#resetBetas').addEventListener('click', ()=>{
+  BETAS={...BETAS_REPORT};
+  $('#useReportBetas').checked=true;
+  const m=olsEQplusL(DATA);
+  updateBetasBox(m);
+  drawSvgs(m.yhat);
+});
+$('#reestimar').addEventListener('click', ()=>{
+  const m=olsEQplusL(DATA);
+  BETAS={ b0:m.b0, bQ:m.bQ, bL:m.bL, rmse:m.rmse };
+  updateBetasBox(m);
+  drawSvgs(m.yhat);
+});
+$('#useReportBetas').addEventListener('change', (ev)=>{
+  if(ev.target.checked){
+    BETAS={...BETAS_REPORT};
+    const m=olsEQplusL(DATA);
+    updateBetasBox(m);
+    drawSvgs(m.yhat);
+  }else{
+    const m=olsEQplusL(DATA);
+    BETAS={ b0:m.b0, bQ:m.bQ, bL:m.bL, rmse:m.rmse };
+    updateBetasBox(m);
+    drawSvgs(m.yhat);
+  }
+});
+$('#genGrid').addEventListener('click', buildRejilla);
+
+// ------------------- SVG render -------------------
+function drawSvgs(yhat){
+  sparkline('svgE', DATA.map(r=>r.E), 'Energía (GWh)');
+  sparkline('svgQ', DATA.map(r=>r.Q), 'Caudal (m³/s)');
+  sparkline('svgL', DATA.map(r=>r.L), 'Nivel (%)');
+  scatter('svgFit', DATA.map(r=>r.E), yhat || DATA.map(r=>r.E));
+}
+
+// ------------------- Init -------------------
+(function init(){
+  renderTabla();
+  renderStats();
+  const m=olsEQplusL(DATA);
+  // Arrancamos con β del informe (más explicable)
+  BETAS={...BETAS_REPORT};
+  updateBetasBox(m);
+  drawSvgs(m.yhat);
+  buildRejilla();
+  calcular();
+})();
+</script>
+</body>
+</html>
